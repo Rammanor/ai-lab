@@ -26,6 +26,7 @@ issues=$(gh api graphql -F owner="${repo%/*}" -F name="${repo#*/}" -F pr="$pr" \
     | select(.state == "OPEN" and .repository.nameWithOwner == env.GITHUB_REPOSITORY) | .number')
 for issue in $issues; do
   gh issue close "$issue" --repo "$repo" --comment "Closed by #$pr."
-  # This close starts no workflow, so release what it blocked from here.
+  # This close starts no workflow, so tidy up and release what it blocked here.
+  python3 -I scripts/waiting.py clear "$issue"
   python3 -I scripts/blocked.py release "$issue"
 done
