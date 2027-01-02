@@ -216,8 +216,8 @@ jobs:
           claude_args: |
             --model claude-sonnet-5-6
             --effort medium
-            --max-turns 40
-            --allowedTools "Edit,Write,Bash(gh issue view ${{ inputs.issue || github.event.issue.number }}:*),Bash(gh issue comment ${{ inputs.issue || github.event.issue.number }}:*),Bash(git status:*),Bash(git diff:*),Bash(git switch:*),Bash(git add:*),Bash(git rm:*),Bash(git commit:*),Bash(git push origin claude/:*),Bash(git push -u origin claude/:*),Bash(scripts/check.sh),Bash(uv run ruff format:*),Bash(gh pr create:*),Bash(gh pr list:*)"
+            --max-turns 80
+            --allowedTools "Edit,Write,Bash(gh issue view ${{ inputs.issue || github.event.issue.number }}:*),Bash(gh issue comment ${{ inputs.issue || github.event.issue.number }}:*),Bash(git status:*),Bash(git diff:*),Bash(git switch:*),Bash(git add:*),Bash(git rm:*),Bash(git commit:*),Bash(git push origin claude/*),Bash(git push -u origin claude/*),Bash(scripts/check.sh),Bash(uv run ruff format:*),Bash(gh pr create:*),Bash(gh pr list:*)"
             --disallowedTools "Bash(gh pr merge:*)"
 
       - name: Report a failed run
