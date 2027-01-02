@@ -77,7 +77,31 @@ jobs:
           sparse-checkout: scripts
           persist-credentials: false
 
+      - name: Label the issue if the pull request needs the owner
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -I scripts/waiting.py pr ${{ github.event.pull_request.number }}
+
       - name: Close the linked issues once merged
         env:
           GH_TOKEN: ${{ github.token }}
         run: scripts/close_linked_issues.sh ${{ github.event.pull_request.number }}
+
+  # Without a review the pull request cannot merge by itself.
+  review-failed:
+    needs: claude-review
+    if: failure() && github.event.pull_request.user.login == 'claude[bot]'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          sparse-checkout: scripts
+          persist-credentials: false
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -I scripts/waiting.py pr-failed ${{ github.event.pull_request.number }}

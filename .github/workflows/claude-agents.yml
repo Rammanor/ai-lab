@@ -12,6 +12,25 @@ on:
         required: true
 
 jobs:
+  # Whatever the owner was asked for, moving the issue answers it.
+  clear-label:
+    if: >-
+      github.event_name == 'issues' &&
+      contains(github.event.issue.labels.*.name, 'Waiting approval')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          sparse-checkout: scripts
+          persist-credentials: false
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -I scripts/waiting.py clear ${{ github.event.issue.number }}
+
   check:
     # 2 is the id of the Backlog status, "planned" the category of Todo.
     if: >-
@@ -56,6 +75,7 @@ jobs:
       ISSUE: ${{ inputs.issue || github.event.issue.number }}
     outputs:
       safe: ${{ steps.gate.outputs.safe }}
+      waiting: ${{ steps.gate.outputs.waiting }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -123,6 +143,7 @@ jobs:
             echo "safe=true" >> "$GITHUB_OUTPUT"
           else
             gh issue comment "$ISSUE" --repo "$GITHUB_REPOSITORY" --body "Waiting for you: the plan touches a protected file, or has no readable file list. Move the issue to Todo to approve the plan, or to Draft and back to Backlog to plan again."
+            echo "waiting=true" >> "$GITHUB_OUTPUT"
           fi
 
       - name: Report a failed run
@@ -226,3 +247,35 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: gh issue comment "$ISSUE" --repo "$GITHUB_REPOSITORY" --body "The coding run did not finish. See $RUN_URL"
+
+  # A separate job, so it runs the scripts from main and not the agent's copy.
+  label:
+    needs: [clear-label, check, plan, code]
+    if: >-
+      always() &&
+      (needs.check.outputs.action == 'plan' || needs.check.outputs.action == 'code')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+      pull-requests: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      ISSUE: ${{ inputs.issue || github.event.issue.number }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          sparse-checkout: scripts
+          persist-credentials: false
+
+      - name: Label a failed run or a plan that needs the owner
+        if: >-
+          needs.plan.outputs.waiting == 'true' ||
+          contains(needs.*.result, 'failure') ||
+          contains(needs.*.result, 'cancelled')
+        run: python3 -I scripts/waiting.py add "$ISSUE"
+
+      - name: Label the issue if the coder opened no pull request
+        if: needs.code.result == 'success'
+        run: python3 -I scripts/waiting.py coder "$ISSUE"

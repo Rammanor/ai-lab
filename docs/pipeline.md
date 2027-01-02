@@ -27,6 +27,14 @@ A review agent reads each pull request. One opened by an agent merges by itself
 once `check` passes, every review thread is resolved and, for protected files,
 you have approved. Its linked issue is then closed.
 
+## What is waiting for you
+
+The workflows label an issue `Waiting approval` when its plan needs approval or
+has questions, the coder opened no pull request, the pull request needs your
+review or has open review threads, or a run failed. The latest comment on the
+issue or its pull request says what is needed. Moving or closing the issue
+removes the label. Blocked issues are not labelled: they wait for other work.
+
 ## Blocked issues
 
 Add a blocker in the issue's sidebar under Relationships. A blocked issue in

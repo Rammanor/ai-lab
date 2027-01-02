@@ -12,6 +12,7 @@ FAKE_GH = """#!/usr/bin/env bash
 case "$*" in
   "pr view"*) echo "$STATE" ;;
   "api graphql"*) echo "$ISSUES" ;;
+  "api -X DELETE "*/labels/*) ;;
   *dependencies/blocking*) echo "[]" ;;
   *requested_reviewers*) echo "$REVIEWERS" ;;
   "issue close"*) echo "$3" >> "$CLOSED" ;;
